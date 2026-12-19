@@ -98,7 +98,7 @@ describe("AboutTab", () => {
 
     expect(tauriMocks.openExternalUrl).toHaveBeenNthCalledWith(
       1,
-      "https://github.com/nesszer/Win-CodexBar",
+      "https://github.com/dinhat255/My-CodexBar",
     );
     expect(tauriMocks.openExternalUrl).toHaveBeenNthCalledWith(
       2,
@@ -110,7 +110,7 @@ describe("AboutTab", () => {
     );
     expect(tauriMocks.openExternalUrl).toHaveBeenNthCalledWith(
       4,
-      "https://github.com/nesszer/Win-CodexBar/issues/new?labels=bug&template=bug_report.yml",
+      "https://github.com/dinhat255/My-CodexBar/issues/new?labels=bug&template=bug_report.yml",
     );
   });
 
@@ -162,7 +162,7 @@ describe("AboutTab acknowledgements", () => {
     expect(tauriMocks.openExternalUrl).toHaveBeenCalledWith("https://example.com/alpha");
 
     fireEvent.click(screen.getByRole("button", { name: /TabAbout/ }));
-    expect(await screen.findByText("Keep agent limits in view.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "AppName" })).toBeInTheDocument();
     expect(container.querySelector(".acknowledgement")).toBeNull();
   });
 
@@ -211,7 +211,7 @@ describe("AboutTab Mac grouped layout", () => {
     });
     render(<AboutTab settings={settings} set={vi.fn()} saving={false} />);
 
-    await screen.findByText("Keep agent limits in view.");
+    await screen.findByRole("heading", { name: "AppName" });
     expect(screen.queryByText(/^Built /)).toBeNull();
   });
 
@@ -226,7 +226,7 @@ describe("AboutTab Mac grouped layout", () => {
     const { container } = render(
       <AboutTab settings={settings} set={vi.fn()} saving={false} />,
     );
-    await screen.findByText("Keep agent limits in view.");
+    await screen.findByRole("heading", { name: "AppName" });
 
     const titles = Array.from(
       container.querySelectorAll(".settings-group__title"),

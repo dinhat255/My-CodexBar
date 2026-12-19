@@ -110,7 +110,7 @@
       "query": "window=main&fixture=classic-look",
       "size": [310, 1032],
       "steps": [
-        { "expectText": ["Usage & Spend", "Refresh", "About CodexBar (v"] },
+        { "expectText": ["Usage & Spend", "Refresh", "About My CodexBar (v"] },
         { "expectSelector": ".menu-surface--classic" },
         { "screenshot": "tray-classic-default", "clip": "panel" },
         { "click": { "selector": ".provider-grid__item", "label": "Claude" } },
@@ -549,7 +549,7 @@
       "query": "window=settings&tab=about&theme=dark",
       "size": [880, 620],
       "steps": [
-        { "expectText": "Acknowledgements" },
+        { "expectText": ["My CodexBar", "Acknowledgements"] },
         { "click": { "selector": ".settings-link-row span", "label": "Acknowledgements" } },
         { "expectText": ["CodexBar is built with these open-source projects.", "tauri", "react", "codexcontrol"] },
         { "screenshot": "settings-about-acknowledgements" },

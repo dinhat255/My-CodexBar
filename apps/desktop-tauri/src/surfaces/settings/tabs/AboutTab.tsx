@@ -9,7 +9,7 @@ import type { TabProps } from "../settingsTabs";
 import codexbarIcon from "../../../assets/codexbar-icon.png";
 import AcknowledgementsView from "./AcknowledgementsView";
 
-const REPO_URL = "https://github.com/nesszer/Win-CodexBar";
+const REPO_URL = "https://github.com/dinhat255/My-CodexBar";
 const SUBMIT_ISSUE_URL = `${REPO_URL}/issues/new?labels=bug&template=bug_report.yml`;
 
 const ABOUT_LINKS: ReadonlyArray<{ labelKey: LocaleKey; url: string }> = [
@@ -87,7 +87,7 @@ export default function AboutTab({ settings, set, saving }: TabProps) {
     <div className="about-section">
       <div className="about-hero">
         <img className="about-icon" src={codexbarIcon} alt={t("AppName")} />
-        <h2 className="about-hero__name">{appInfo.name}</h2>
+        <h2 className="about-hero__name">{t("AppName")}</h2>
         <p className="about-hero__line">
           {t("Version")} {appInfo.version}
           {appInfo.buildNumber !== "dev" && ` (${appInfo.buildNumber})`}
@@ -97,7 +97,6 @@ export default function AboutTab({ settings, set, saving }: TabProps) {
             {t("AboutBuilt").replace("{}", appInfo.buildDate)}
           </p>
         )}
-        <p className="about-hero__line">{appInfo.tagline}</p>
       </div>
 
       <SettingsGroup title={t("UpdatesTitle")}>
@@ -258,7 +257,7 @@ export default function AboutTab({ settings, set, saving }: TabProps) {
           className="about-link about-link--inline"
           onClick={() => openAboutLink("https://github.com/steipete/CodexBar")}
         >
-          {t("AppName")}
+          {appInfo.name}
         </button>
         {" "}{copyrightAfter}
       </p>
