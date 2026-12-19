@@ -47,6 +47,7 @@ const tauriMocks = vi.hoisted(() => ({
   getDeepSeekPricingStatus: vi.fn().mockResolvedValue(null),
   getUsageSpendSummary: vi.fn(),
   getCodexAccountsState: vi.fn(),
+  claudeAccountsList: vi.fn(),
   getTokenAccounts: vi.fn(),
   getProviderAccountUsage: vi.fn(),
   claudeReconciliationState: vi.fn().mockResolvedValue(null),
@@ -379,6 +380,7 @@ describe("TrayPanel provider grid", () => {
         TrayMenuUsageDashboard: "Usage Dashboard",
         TrayMenuStatusPage: "Status Page",
         PanelAllProviders: "All providers",
+        HttpServerDashboardLabel: "Dashboard",
         PanelAllProvidersShort: "All",
         PanelLeftSuffix: "left",
         PanelShowAllProviders: "Show all providers",
@@ -1008,10 +1010,11 @@ describe("TrayPanel provider grid", () => {
   it.each([
     [1, true],
     [2, true],
-    [5, true],
+    [4, true],
+    [5, false],
     [6, false],
     [12, false],
-  ])("uses expected density for %i providers plus overview", async (providerCount, shouldBeSparse) => {
+  ])("uses expected density for %i providers plus overview and dashboard", async (providerCount, shouldBeSparse) => {
       const providers = [
         provider("codex", "Codex"),
         provider("claude", "Claude"),
@@ -1080,7 +1083,7 @@ describe("TrayPanel provider grid", () => {
     );
 
     await waitFor(() => {
-      expect(container.querySelectorAll(".provider-grid__item")).toHaveLength(6);
+      expect(container.querySelectorAll(".provider-grid__item")).toHaveLength(7);
     });
 
     const labels = Array.from(container.querySelectorAll(".provider-grid__item"))
@@ -1092,6 +1095,7 @@ describe("TrayPanel provider grid", () => {
       "Cursor",
       "Factory",
       "Gemini",
+      "Dashboard",
     ]);
     expect(
       Array.from(container.querySelectorAll(".card-header__name")).map(
@@ -1158,7 +1162,7 @@ describe("TrayPanel provider grid", () => {
 
     await waitFor(() => {
       expect(container.querySelectorAll(".provider-grid__item")).toHaveLength(
-        20,
+        21,
       );
     });
 
@@ -1167,7 +1171,7 @@ describe("TrayPanel provider grid", () => {
     expect(grid?.classList.contains("provider-grid--compact")).toBe(true);
     expect(grid?.getAttribute("data-expanded")).toBe("false");
     expect(grid?.getAttribute("data-provider-count")).toBe(
-      String(providers.length + 1),
+      String(providers.length + 2),
     );
     expect(container.querySelectorAll(".menu-stack__item")).toHaveLength(4);
 
@@ -1181,7 +1185,7 @@ describe("TrayPanel provider grid", () => {
 
     await waitFor(() => {
       expect(container.querySelectorAll(".provider-grid__item")).toHaveLength(
-        providers.length + 2,
+        providers.length + 3,
       );
     });
     expect(grid?.getAttribute("data-expanded")).toBe("true");
@@ -1877,6 +1881,39 @@ describe("TrayPanel overview account rows", () => {
     expect(container.querySelector("#card-codex")).not.toBeNull();
     expect(container.querySelector("#card-codex\\/account\\/acc-work")).toBeNull();
     expect(tauriMocks.getCodexAccountsState).not.toHaveBeenCalled();
+  });
+
+  it("shows three separate Codex accounts in detail with Overview expansion off", async () => {
+    const state = codexAccountsState();
+    tauriMocks.getCodexAccountsState.mockResolvedValue({
+      ...state,
+      accounts: [...state.accounts, codexAccountRecord("acc-team", "team@example.com")],
+      snapshots: { ...state.snapshots, "acc-team": codexAccountUsage(17) },
+      displayNames: { ...state.displayNames, "acc-team": "team@example.com" },
+      accountOrdinals: { ...state.accountOrdinals, "acc-team": 3 },
+    });
+    const { container } = renderTrayPanel([provider("codex", "Codex", 61)], {
+      mergedOverviewAllAccounts: false,
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /^Codex$/ }));
+    await waitFor(() => expect(container.querySelectorAll(".menu-stack__item")).toHaveLength(3));
+    for (const [index, name] of ["work", "home", "team"].entries()) {
+      const row = container.querySelector(`[id="card-codex/account/acc-${name}"]`);
+      expect(row?.getAttribute("data-account-number")).toBe(`0${index + 1}`);
+      expect(row?.textContent).toContain(`${name}@example.com`);
+    }
+    expect(container.querySelector("#card-codex")).toBeNull();
+  });
+
+  it("lists all enabled providers in Dashboard without bars or the Overview cap", async () => {
+    tauriMocks.claudeAccountsList.mockResolvedValue([]);
+    const { container } = renderTrayPanel(overviewProviders(), overviewOrder(8), overviewCatalog(8));
+    fireEvent.click(await screen.findByRole("button", { name: "HttpServerDashboardLabel" }));
+    await waitFor(() => expect(container.querySelectorAll(".account-dashboard__row")).toHaveLength(9));
+    expect(container.querySelector("[role=progressbar], .provider-grid__weekly-track")).toBeNull();
+    expect(container.querySelector(".account-dashboard")?.textContent).toContain("work@example.com");
+    fireEvent.click(screen.getByRole("button", { name: "Codex" }));
+    expect(container.querySelector(".account-dashboard")).toBeNull();
   });
 
   it("expands Codex into one row per cached account, keeping the six-provider cap", async () => {

@@ -88,7 +88,7 @@ export function headerAccount(
   return provider.accountEmail?.trim() || provider.accountLabel?.trim() || null;
 }
 
-function cardMetrics(
+export function cardMetrics(
   provider: ProviderUsageSnapshot,
   t: ReturnType<typeof useLocale>["t"],
   language: ReturnType<typeof useLocale>["language"],

@@ -39,6 +39,8 @@ import {
 export const PROOF_SCENARIO_NAMES = [
   "default",
   "two-codex-accounts",
+  "three-codex-accounts",
+  "account-dashboard",
   "overview-all-accounts",
   "overview-all-accounts-private",
   "errors",
@@ -2153,6 +2155,38 @@ function tripoCreditsScenario(now: Date): ProofScenario {
 const BUILDERS: Record<ProofScenarioName, (now: Date) => ProofScenario> = {
   default: defaultScenario,
   "two-codex-accounts": twoCodexAccountsScenario,
+  "account-dashboard": (now) => {
+    const scenario = overviewAllAccountsScenario(now, false);
+    scenario.codexAccounts.displayNames["proof-codex-personal"] = "studio.account02@example.com";
+    scenario.settings.enabledProviders.push("gemini");
+    scenario.settings.mergedOverviewAllAccounts = false;
+    scenario.providers.push(geminiSnapshot(now));
+    scenario.settings.enabledProviders.push("antigravity");
+    scenario.providers.push(providerSnapshot({
+      providerId: "antigravity", displayName: "Antigravity", primaryLabel: "Gemini 5h",
+      primary: rateWindow(now, 54, SESSION_MINUTES, 13), updatedAt: isoBefore(now, 2),
+    }, {
+      secondary: rateWindow(now, 58, WEEK_MINUTES, 5 * DAY_MINUTES),
+      secondaryLabel: "Gemini Weekly",
+      extraRateWindows: [
+        { id: "cg-session", title: "Claude/GPT 5-hour", window: rateWindow(now, 0, SESSION_MINUTES, null), fallbackLane: false },
+        { id: "cg-week", title: "Claude/GPT weekly", window: rateWindow(now, 91, WEEK_MINUTES, 1100), fallbackLane: false },
+      ],
+    }));
+    const weekly = scenario.codexAccounts.snapshots["proof-codex-personal"].secondaryWindow;
+    if (weekly) weekly.resetAt = isoAfter(now, 235);
+    return { ...scenario, name: "account-dashboard" };
+  },
+  "three-codex-accounts": (now) => {
+    const scenario = twoCodexAccountsScenario(now);
+    const id = "proof-codex-team";
+    const email = "team@example.com";
+    const accounts = scenario.codexAccounts;
+    accounts.accounts.push(codexAccount(now, id, email, "managedByApp", "Team"));
+    accounts.accountOrdinals[id] = 3;
+    accounts.snapshots[id] = codexAccountUsage(now, email, "Pro", 71, 43);
+    return { ...scenario, name: "three-codex-accounts" };
+  },
   "overview-all-accounts": (now) => overviewAllAccountsScenario(now, false),
   "overview-all-accounts-private": (now) => overviewAllAccountsScenario(now, true),
   errors: errorsScenario,

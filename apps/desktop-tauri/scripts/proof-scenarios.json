@@ -276,6 +276,54 @@
       ]
     },
     {
+      "name": "tray-dashboard",
+      "query": "window=flyout&fixture=account-dashboard&theme=dark",
+      "size": [560, 880],
+      "steps": [
+        { "click": { "selector": ".provider-grid__item", "label": "Dashboard" } },
+        { "expectText": ["work@example.com", "studio.account02@example.com", "gemini.user@example.com", "Work", "Personal", "83%", "85%", "reset soon"] },
+        { "expectSelector": ".account-dashboard__row[data-soon]" },
+        { "expectSelector": ".account-dashboard__value[data-column='weekly'][data-weekly-soon] time" },
+        { "expectText": ["5h", "Weekly", "Claude/GPT", "Resets in"] },
+        { "screenshot": "tray-dashboard", "clip": "panel" },
+        { "click": { "selector": ".provider-grid__item", "label": "Codex" } },
+        { "expectSelector": ".menu-stack .menu-metric[data-weekly-soon] time" },
+        { "screenshot": "tray-codex-reset-time", "clip": "panel" }
+      ]
+    },
+    {
+      "name": "tray-dashboard-private",
+      "query": "window=flyout&fixture=overview-all-accounts-private&theme=light",
+      "size": [310, 920],
+      "steps": [
+        { "click": { "selector": ".provider-grid__item", "label": "Dashboard" } },
+        { "expectText": ["Account 1", "Account 2", "78%"] },
+        { "expectNoText": ["work@example.com", "personal@example.com", "Personal", "Work"] },
+        { "screenshot": "tray-dashboard-private", "clip": "panel" }
+      ]
+    },
+    {
+      "name": "tray-codex-three-accounts",
+      "query": "window=flyout&fixture=three-codex-accounts",
+      "size": [540, 800],
+      "steps": [
+        { "click": { "selector": ".provider-grid__item", "label": "Codex" } },
+        { "expectSelector": "[data-account-number='03'] .card-header__email" },
+        { "expectText": ["work@example.com", "personal@example.com", "team@example.com"] },
+        { "screenshot": "tray-codex-three-accounts", "clip": "panel" }
+      ]
+    },
+    {
+      "name": "tray-codex-three-accounts-narrow",
+      "query": "window=flyout&fixture=three-codex-accounts&theme=light",
+      "size": [310, 1032],
+      "steps": [
+        { "click": { "selector": ".provider-grid__item", "label": "Codex" } },
+        { "expectText": ["work@example.com", "personal@example.com", "team@example.com"] },
+        { "screenshot": "tray-codex-three-accounts-narrow", "clip": "panel" }
+      ]
+    },
+    {
       "name": "tray-overview-all-accounts",
       "query": "window=main&fixture=overview-all-accounts",
       "size": [310, 1032],

@@ -8,6 +8,7 @@ import { cardCostSection, convertingCostDisplay } from "../../lib/cardCost";
 import { useCurrency } from "../../hooks/CurrencyProvider";
 import { metricResetText } from "../../lib/metricRowModel";
 import { useCountdownNow } from "./CardMetricRow";
+import { ResetStamp } from "./ResetStamp";
 
 /** The fields `metricResetText` reads; a cost reset has no quota data, so the rest is empty. */
 function costResetWindow(resetsAt: string): RateWindowSnapshot {
@@ -80,7 +81,10 @@ export default function ExtraUsageBlock({
 
   return (
     <section className="card-extra">
-      <span className="card-extra__title">{section.title}</span>
+      <div className="menu-metric__schedule">
+        <span className="card-extra__title">{section.title}</span>
+        {section.percentUsed != null && <ResetStamp at={cost.resetsAt} />}
+      </div>
       {section.percentUsed != null && (
         <div
           className="card-extra__track"

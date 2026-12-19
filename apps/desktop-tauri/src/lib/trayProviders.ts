@@ -9,6 +9,9 @@ export interface TrayProviderSlot {
   displayName: string;
 }
 
+// Switcher destination only. Never include it in provider order or refresh commands.
+export const DASHBOARD_TAB = ":dashboard";
+
 const EMPTY_RATE_WINDOW: RateWindowSnapshot = {
   usedPercent: 0,
   remainingPercent: 100,

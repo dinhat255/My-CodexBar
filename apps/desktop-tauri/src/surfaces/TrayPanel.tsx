@@ -22,6 +22,8 @@ import { useCodexAccountsState } from "../hooks/useCodexAccountsState";
 import { useClaudeTokenOverviewAccounts } from "../hooks/useClaudeTokenOverviewAccounts";
 import { useClaudeSwapOverviewAccounts } from "../hooks/useClaudeSwapOverviewAccounts";
 import { EVENTS } from "../types/generated/bridgeNames";
+import { DASHBOARD_TAB } from "../lib/trayProviders";
+import { AccountDashboard } from "./AccountDashboard";
 
 /**
  * Tray popover surface — two modes like macOS CodexBar:
@@ -72,17 +74,20 @@ export default function TrayPanel({ state }: { state: BootstrapState }) {
     handleGestureEnd,
     revealClassName,
   } = useTrayPanelController(state);
-  // Read the cached Codex account store only while "Show all accounts in Overview" is on.
+  const expandOverview = selectedProviderId === null && settings.mergedOverviewAllAccounts === true;
+  const dashboard = selectedProviderId === DASHBOARD_TAB;
+  const expandCodex = selectedProviderId === "codex" || expandOverview ||
+    (dashboard && settings.enabledProviders.includes("codex"));
   const codexAccounts = useCodexAccountsState({
-    enabled: settings.mergedOverviewAllAccounts === true,
+    enabled: expandCodex,
   });
   // Saved Claude token accounts and their cached usage, under the same setting.
   const claudeTokenAccounts = useClaudeTokenOverviewAccounts({
-    enabled: settings.mergedOverviewAllAccounts === true,
+    enabled: settings.mergedOverviewAllAccounts === true || (dashboard && settings.enabledProviders.includes("claude")),
   });
   // claude-swap/tcr pool accounts and their cached usage, under the same setting.
   const claudeSwapAccounts = useClaudeSwapOverviewAccounts({
-    enabled: settings.mergedOverviewAllAccounts === true,
+    enabled: settings.mergedOverviewAllAccounts === true || (dashboard && settings.enabledProviders.includes("claude")),
   });
 
   const surfaceStyle = {
@@ -137,6 +142,9 @@ export default function TrayPanel({ state }: { state: BootstrapState }) {
     const isSelected =
       selectedProviderId !== null && p.providerId === selectedProviderId;
     const rowKey = entry?.key ?? p.providerId;
+    const ordinal = p.providerId === "codex" && entry?.accountId
+      ? codexAccounts.accountOrdinals[entry.accountId]
+      : undefined;
     // An account row's label is already privacy-safe (generic when hidden), so
     // it stays visible; a plain card keeps the account email hidden as before.
     const hideEmail = entry?.accountId != null ? false : settings.hidePersonalInfo;
@@ -144,6 +152,8 @@ export default function TrayPanel({ state }: { state: BootstrapState }) {
       <div
         className={`menu-stack__item${isSelected ? " menu-stack__item--selected" : ""}`}
         id={`card-${rowKey}`}
+        data-account-number={ordinal?.toString().padStart(2, "0")}
+        style={ordinal ? { "--account-hue": (185 + (ordinal - 1) * 95) % 360 } as CSSProperties : undefined}
         key={rowKey}
       >
         <MenuCard
@@ -174,27 +184,18 @@ export default function TrayPanel({ state }: { state: BootstrapState }) {
     );
   };
 
-  // Overview: each selected provider, expanded to one row per cached account
-  // (Codex managed accounts, claude-swap/tcr pool accounts, Claude token accounts)
-  // when the setting is on. Rows never take a provider slot; the cap applies first.
-  const cardEntries: OverviewEntry[] =
-    selectedProviderId === null && settings.mergedOverviewAllAccounts === true
-      ? expandOverviewAccountRows(
-          visibleProviders,
-          codexAccounts.loaded ? codexAccounts : null,
-          {
-            hidePersonalInfo: settings.hidePersonalInfo,
-            accountWord: t("Account"),
-            unavailableText: t("CodexAccountsUsageUnavailable"),
-          },
-          claudeTokenAccounts.loaded ? claudeTokenAccounts : null,
-          claudeSwapAccounts.loaded ? claudeSwapAccounts : null,
-        )
-      : visibleProviders.map((provider) => ({
-          key: provider.providerId,
-          provider,
-          accountId: null,
-        }));
+  // Codex detail always lists its accounts. Overview follows the user's preference.
+  const cardEntries = expandOverviewAccountRows(
+    visibleProviders,
+    expandCodex && codexAccounts.loaded ? codexAccounts : null,
+    {
+      hidePersonalInfo: settings.hidePersonalInfo,
+      accountWord: t("Account"),
+      unavailableText: t("CodexAccountsUsageUnavailable"),
+    },
+    expandOverview && claudeTokenAccounts.loaded ? claudeTokenAccounts : null,
+    expandOverview && claudeSwapAccounts.loaded ? claudeSwapAccounts : null,
+  );
 
   const stayAwakeStatus = stayAwakeHeld ? (
     <p className="menu-surface__hint" role="status">
@@ -230,6 +231,7 @@ export default function TrayPanel({ state }: { state: BootstrapState }) {
         {stayAwakeStatus}
         {settings.agentSessionsEnabled && <AgentSessions key={settings.agentSessionsLocalOnly ? "local-only" : "all-hosts"} />}
         <ProviderGrid
+          dashboard
           providers={gridProviders}
           selectedProviderId={selectedProviderId}
           showAsUsed={settings.showAsUsed}
@@ -251,14 +253,24 @@ export default function TrayPanel({ state }: { state: BootstrapState }) {
             t={t}
           />
         )}
-        <div className="menu-stack">
+        {dashboard ? (
+          <AccountDashboard
+            providers={visibleProviders}
+            codex={codexAccounts}
+            swap={claudeSwapAccounts}
+            tokens={claudeTokenAccounts}
+            hidePersonalInfo={settings.hidePersonalInfo}
+            onSelect={handleGridClick}
+            onLayout={requestLayout}
+          />
+        ) : <div className="menu-stack">
           {cardEntries.map((entry, idx) => (
             <Fragment key={entry.key}>
               {idx > 0 && <div className="menu-stack__sep" />}
               {renderProviderCard(entry.provider, entry)}
             </Fragment>
           ))}
-        </div>
+        </div>}
       </MenuSurface>
       {resizeHandles}
     </div>

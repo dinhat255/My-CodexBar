@@ -32,6 +32,7 @@ import { clampTrayPanelWidth, clampTrayScalePercent } from "../lib/trayScale";
 import { selectOverviewProviders } from "../lib/overviewProviders";
 import { serviceStatusLine } from "../lib/serviceStatus";
 import {
+  DASHBOARD_TAB,
   hydrateProviderSlots,
   orderedEnabledProviderSlots,
 } from "../lib/trayProviders";
@@ -177,6 +178,9 @@ export function useTrayPanelController(state: BootstrapState) {
   // Overview: all providers in the grid — non-error first, then errors
   // Detail: only the selected provider's card (macOS shows single provider)
   const visibleProviders = useMemo(() => {
+    if (selectedProviderId === DASHBOARD_TAB) {
+      return hydrateProviderSlots(denseProviderSlots, providersById);
+    }
     if (selectedProviderId === null) {
       // Overview: show providers in the same Settings/catalog order as the grid.
       if (sorted.length + 1 > DENSE_OVERVIEW_THRESHOLD && !gridExpanded) {
@@ -193,6 +197,8 @@ export function useTrayPanelController(state: BootstrapState) {
     return [match];
   }, [
     denseTrayProviders,
+    denseProviderSlots,
+    providersById,
     sorted,
     selectedProviderId,
     gridExpanded,
@@ -384,7 +390,7 @@ export function useTrayPanelController(state: BootstrapState) {
     [],
   );
   const gridProviderIds = useMemo(
-    () => gridProviders.map((provider) => provider.providerId),
+    () => [...gridProviders.map((provider) => provider.providerId), DASHBOARD_TAB],
     [gridProviders],
   );
   useProviderSwitcherKeys({

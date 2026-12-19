@@ -15,6 +15,8 @@ import {
   type UsageThresholdSettings,
 } from "../../lib/metricRowModel";
 import UsageProgressBar from "../UsageProgressBar";
+import { ResetStamp } from "./ResetStamp";
+import { weeklyResetSoon } from "../../lib/resetSchedule";
 
 export interface MetricEntry {
   id: string;
@@ -156,10 +158,12 @@ export default function CardMetricRow({
     },
     t,
   );
+  const highlight = resetFormatMode !== "expires" && weeklyResetSoon(snap, now);
+  const stamp = <ResetStamp at={snap.resetsAt} />;
   if (panelStyle === "classic") {
     // Classic: the percent follows the title and the reset ends the same line.
     return (
-      <div className="menu-metric">
+      <div className="menu-metric" data-weekly-soon={highlight || undefined}>
         <div className="menu-metric__head">
           <span className="menu-metric__title">
             {title}
@@ -171,6 +175,7 @@ export default function CardMetricRow({
             )}
           </span>
           {row.resetText && <span className="menu-metric__reset">{row.resetText}</span>}
+          {stamp}
         </div>
         <UsageProgressBar bar={row.bar} label={title} retained={retained} />
         {row.metaText && <div className="menu-metric__meta">{row.metaText}</div>}
@@ -184,8 +189,11 @@ export default function CardMetricRow({
     );
   }
   return (
-    <div className="menu-metric">
-      <span className="menu-metric__title">{title}</span>
+    <div className="menu-metric" data-weekly-soon={highlight || undefined}>
+      <div className="menu-metric__schedule">
+        <span className="menu-metric__title">{title}</span>
+        {stamp}
+      </div>
       <UsageProgressBar bar={row.bar} label={title} height={barHeight} retained={retained} />
       {(row.percentText || row.resetText) && (
         <div className="menu-metric__head">

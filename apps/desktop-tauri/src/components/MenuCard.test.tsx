@@ -1328,10 +1328,12 @@ describe("MenuCard", () => {
     expect(await screen.findByText("63% left")).toHaveClass("menu-metric__percent");
     const metric = container.querySelector(".menu-metric");
     expect(Array.from(metric?.children ?? [], (node) => node.getAttribute("class"))).toEqual([
-      "menu-metric__title",
+      "menu-metric__schedule",
       "menu-metric__progress",
       "menu-metric__head",
     ]);
+    expect(metric?.querySelector(".menu-metric__schedule .menu-metric__title")).toHaveTextContent("ProviderSessionLabel");
+    expect(metric?.querySelector(".menu-metric__schedule time")).toHaveAttribute("datetime", snapshot.primary.resetsAt);
     const head = container.querySelector(".menu-metric__head");
     expect(Array.from(head?.children ?? [], (node) => node.textContent)).toEqual([
       "63% left",
@@ -1355,7 +1357,9 @@ describe("MenuCard", () => {
     expect(Array.from(head?.children ?? [], (node) => node.textContent)).toEqual([
       "ProviderSessionLabel 63% left",
       "Resets in 1h 30m",
+      expect.stringMatching(/^\d{2}\/\d{2} · \d{2}:\d{2} (AM|PM)$/),
     ]);
+    expect(head?.querySelector("time")).toHaveAttribute("datetime", snapshot.primary.resetsAt);
     expect(container.querySelector(".menu-metric__progress")).toHaveAttribute("height", "6");
   });
 

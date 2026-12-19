@@ -114,6 +114,13 @@ function claudeState(overrides: Partial<ClaudeTokenOverviewAccounts> = {}): Clau
 }
 
 describe("expandOverviewAccountRows", () => {
+  it("labels a weekly-only Codex quota by its duration even in the first slot", () => {
+    const state = codexState({ snapshots: { "acc-work": usage({ primaryWindow: null }) } });
+    const [work] = expandOverviewAccountRows([activeCodex], state, OPTIONS);
+    expect(work.provider.primaryLabel).toBe("Weekly");
+    expect(work.provider.secondaryLabel).toBeNull();
+  });
+
   it("keeps one card per provider when the codex store is missing or has one account", () => {
     const providers = [activeCodex, claude];
     expect(expandOverviewAccountRows(providers, null, OPTIONS).map((e) => e.key)).toEqual([
@@ -147,6 +154,8 @@ describe("expandOverviewAccountRows", () => {
     expect(row.primary.windowMinutes).toBe(300);
     expect(row.primary.resetsAt).toBe("2026-05-24T05:00:00Z");
     expect(row.secondary?.usedPercent).toBe(10);
+    expect(row.primaryLabel).toBe("5-hour");
+    expect(row.secondaryLabel).toBe("Weekly");
     expect(row.secondary?.windowMinutes).toBe(10_080);
     expect(row.cost).toBeNull();
     expect(row.pace).toBeNull();

@@ -89,7 +89,7 @@ export function expandOverviewAccountRows(
   });
 }
 
-function codexAccountRows(
+export function codexAccountRows(
   provider: ProviderUsageSnapshot,
   codex: CodexOverviewAccounts,
   options: OverviewRowOptions,
@@ -113,7 +113,7 @@ function codexAccountRows(
   }));
 }
 
-function claudeTokenAccountRows(
+export function claudeTokenAccountRows(
   provider: ProviderUsageSnapshot,
   claude: ClaudeTokenOverviewAccounts,
   options: OverviewRowOptions,
@@ -143,7 +143,7 @@ function claudeTokenAccountRows(
  * One row per claude-swap or tcr pool account. Hidden personal info shows the
  * slot as `Account N`, and the real label never enters the row in that mode.
  */
-function claudeSwapAccountRows(
+export function claudeSwapAccountRows(
   provider: ProviderUsageSnapshot,
   swap: ClaudeSwapOverviewAccountsBridge,
   options: OverviewRowOptions,
@@ -201,8 +201,8 @@ function codexAccountOverviewSnapshot(
     pace: null,
     accountOrganization: null,
     trayStatusLabel: null,
-    primaryLabel: null,
-    secondaryLabel: null,
+    primaryLabel: codexWindowLabel(primary),
+    secondaryLabel: codexWindowLabel(windows[1]),
     tertiaryLabel: null,
     accountLabel: null,
     hasSuccessfulClaudeCliQuota: false,
@@ -218,7 +218,7 @@ function codexAccountOverviewSnapshot(
  * data" with an empty update time ("Not fetched yet"); it never shows the active
  * account's time.
  */
-function claudeAccountOverviewSnapshot(
+export function claudeAccountOverviewSnapshot(
   base: ProviderUsageSnapshot,
   entry: AccountUsageEntryBridge | null,
   label: string,
@@ -227,7 +227,7 @@ function claudeAccountOverviewSnapshot(
   const primaryWindow = claudeRateWindow(entry?.primary);
   const secondaryWindow = claudeRateWindow(entry?.secondary);
   const hasUsage = primaryWindow !== null || secondaryWindow !== null;
-  const primary = primaryWindow ?? emptyRateWindow();
+  const primary = primaryWindow ?? { ...emptyRateWindow(), isPlaceholder: true };
   return {
     providerId: base.providerId,
     displayName: base.displayName,
@@ -256,6 +256,15 @@ function claudeAccountOverviewSnapshot(
     fetchDurationMs: null,
     wayfinderUsage: null,
   };
+}
+
+// Use each account's own duration, including when only its weekly quota is present.
+function codexWindowLabel(window?: RateWindowSnapshot): string | null {
+  const minutes = window?.windowMinutes;
+  if (!minutes || minutes % 60 !== 0) return null;
+  if (minutes === 7 * 24 * 60) return "Weekly";
+  if (minutes % 1440 === 0) return `${minutes / 1440}-day`;
+  return `${minutes / 60}-hour`;
 }
 
 function codexRateWindow(window: CodexUsageWindow | null | undefined): RateWindowSnapshot | null {

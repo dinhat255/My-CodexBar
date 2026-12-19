@@ -4,7 +4,7 @@ import { ProviderIcon } from "./providers/ProviderIcon";
 import { getProviderIcon } from "./providers/providerIcons";
 import { useLocale } from "../hooks/useLocale";
 import { prioritizeProviders, switcherWeeklyPercent } from "./providerGridUtils";
-import { isProviderPlaceholder } from "../lib/trayProviders";
+import { DASHBOARD_TAB, isProviderPlaceholder } from "../lib/trayProviders";
 
 // Matches the six-per-row wrap layout, so a single-row tab is never narrower
 // than a wrapped one and labels keep the same room.
@@ -23,7 +23,9 @@ export default function ProviderGrid({
   onReorder,
   onGestureStart,
   onGestureEnd,
+  dashboard = false,
 }: {
+  dashboard?: boolean;
   providers: ProviderUsageSnapshot[];
   selectedProviderId: string | null;
   showAsUsed: boolean;
@@ -77,8 +79,8 @@ export default function ProviderGrid({
   };
   const gridPercent = (provider: ProviderUsageSnapshot) =>
     switcherWeeklyPercent(provider, showAsUsed);
-  const totalItems = providers.length + 1;
-  const shouldCollapse = totalItems > 32;
+  const totalItems = providers.length + (dashboard ? 2 : 1);
+  const shouldCollapse = providers.length + 1 > 32;
   const collapsedProviders = useMemo(
     () => prioritizeProviders(providers, selectedProviderId),
     [providers, selectedProviderId],
@@ -182,7 +184,7 @@ export default function ProviderGrid({
         >
           {showProviderIcons && <ProviderIcon providerId={p.providerId} size={16} />}
           <span className="provider-grid__label">{labelFor(p.displayName)}</span>
-          {!p.error && !isProviderPlaceholder(p) && (
+          {selectedProviderId !== DASHBOARD_TAB && !p.error && !isProviderPlaceholder(p) && (
             <span
               className="provider-grid__weekly-track"
               style={{
@@ -193,6 +195,26 @@ export default function ProviderGrid({
           )}
         </button>
       ))}
+      {dashboard && (
+        <button
+          type="button"
+          className={`provider-grid__item${selectedProviderId === DASHBOARD_TAB ? " provider-grid__item--active" : ""}`}
+          aria-label={t("HttpServerDashboardLabel")}
+          title={t("HttpServerDashboardLabel")}
+          aria-pressed={selectedProviderId === DASHBOARD_TAB}
+          onClick={() => onSelect(DASHBOARD_TAB)}
+        >
+          {showProviderIcons && (
+            <span className="provider-grid__icon-overview" aria-hidden>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M2 12a6.7 6.7 0 1 1 12 0M8 10l3-4" />
+                <circle cx="8" cy="10" r="1" />
+              </svg>
+            </span>
+          )}
+          <span className="provider-grid__label">{t("HttpServerDashboardLabel")}</span>
+        </button>
+      )}
       {shouldCollapse && (
         <button
           type="button"
