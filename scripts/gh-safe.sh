@@ -11,6 +11,7 @@ usage() {
   cat <<'EOF'
 Usage:
   bash scripts/gh-safe.sh --repo owner/repo --verify-kind repo|pr|issue|release [--target id-or-tag] [--allow-upstream-write] [--what-if] -- <gh args...>
+  bash scripts/gh-safe.sh --repo dinhat255/My-CodexBar --verify-kind repo [--what-if] -- personal-create|personal-push
 
 Examples:
   bash scripts/gh-safe.sh --repo nesszer/Win-CodexBar --verify-kind pr --target 361 --what-if -- pr comment 361 --body-file .review/comment.md
@@ -47,6 +48,71 @@ gh_args=("$@")
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "Invalid --repo '$repo'; expected owner/repo." >&2; exit 2; }
 case "$verify_kind" in repo|pr|issue|release) ;; *) echo "Invalid --verify-kind '$verify_kind'." >&2; exit 2 ;; esac
 ((${#gh_args[@]} > 0)) || { echo 'No gh command supplied after --.' >&2; exit 2; }
+
+# Personal repository: only public creation and a normal push of local main.
+# No forwarded gh arguments, alternate destinations, tags or force updates.
+if [[ "$repo" == "dinhat255/My-CodexBar" ]]; then
+  [[ "$verify_kind" == repo && -z "$target" && ${#gh_args[@]} == 1 ]] || exit 3
+  [[ "${gh_args[0]}" == personal-create || "${gh_args[0]}" == personal-push ]] || exit 3
+  export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
+  exec node --input-type=module - "$repo" "${gh_args[0]}" "$what_if" <<'NODE'
+import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+const [repo, action, dry] = process.argv.slice(2);
+const [owner, name] = repo.split("/");
+const url = "https://github.com/" + repo;
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const credential = execFileSync("git", ["credential", "fill"], {
+  input: "protocol=https\nhost=github.com\nusername=" + owner + "\n\n", encoding: "utf8",
+});
+const password = credential.match(/^password=(.+)$/m)?.[1];
+if (!password) throw Error("GitHub sign-in required");
+async function api(path, body) {
+  const res = await fetch("https://api.github.com/" + path, {
+    method: body ? "POST" : "GET", redirect: "error",
+    headers: { Authorization: "Bearer " + password, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 404 && !body) return null;
+  if (!res.ok) throw Error("GitHub " + path + " returned " + res.status);
+  return res.json();
+}
+const user = await api("user");
+assert.equal(user.login, owner);
+assert.equal(user.id, 203683331);
+const read = () => api("repos/" + repo);
+function verify(r) {
+  assert.equal(r.full_name, repo);
+  assert.equal(r.owner.id, user.id);
+  assert.equal(r.html_url, url);
+  assert.equal(r.private, false);
+  console.log("Verified", r.html_url);
+}
+if (action === "personal-create") {
+  assert.ok((await read()) === null, "Repository already exists");
+  console.log("Verified owner and unused public repository name", repo);
+  if (dry === "0") {
+    verify(await api("user/repos", {
+      name, private: false, auto_init: false,
+      description: "Theo dõi hạn mức và giờ reset của từng tài khoản AI trên Windows.",
+    }));
+    verify(await read());
+  }
+} else {
+  verify(await read());
+  const destination = url + ".git";
+  assert.equal(git("remote", "get-url", "--push", "--all", "origin"), destination);
+  assert.equal(git("ls-remote", "--get-url", destination), destination);
+  assert.equal(git("symbolic-ref", "HEAD"), "refs/heads/main");
+  const sha = git("rev-parse", "HEAD");
+  if (dry === "0") {
+    execFileSync("git", ["push", "--no-follow-tags", destination, sha + ":refs/heads/main"], { stdio: "inherit" });
+    assert.equal(git("ls-remote", destination, "refs/heads/main").split("\t")[0], sha);
+  }
+  console.log(dry === "0" ? "Published" : "Would publish", sha, "to", repo);
+}
+NODE
+fi
 
 if [[ "${repo,,}" == "steipete/codexbar" ]]; then
   ((allow_upstream_write == 1)) || { echo 'Writes to steipete/CodexBar are blocked by default. Explicit current-turn authorization is required.' >&2; exit 3; }

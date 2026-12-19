@@ -156,7 +156,8 @@ These need the user's confirmation, because they are hard to undo or affect shar
 - Always pass the explicit `--repo owner/repo`. Never rely on the current remote or on a PR or issue number alone.
 - Before any mutation, read the target back from that same repo and check that the returned owner/repo or URL matches exactly. Abort on any mismatch.
 - For object mutations (PR, issue, release), bind both the exact `owner/repo` and the exact number or tag. Use repo-only verification only for creates, where the object doesn't exist yet.
-- `gh-safe.sh` allows three repos: `nesszer/Win-CodexBar`, `Finesssee/winget-pkgs` (the fork that receives the manifest branch) and `microsoft/winget-pkgs` (where the Winget PR opens).
+- For `dinhat255/My-CodexBar`, the wrapper accepts only `personal-create` and `personal-push`. Run `bash scripts/gh-safe.sh --repo dinhat255/My-CodexBar --verify-kind repo -- personal-push` to publish local main without force or tags.
+- The original GitHub CLI commands remain limited to `nesszer/Win-CodexBar`, `Finesssee/winget-pkgs` and `microsoft/winget-pkgs`.
 
 ## Runtime and tooling
 
