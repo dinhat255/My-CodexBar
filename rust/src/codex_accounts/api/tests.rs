@@ -259,11 +259,24 @@ fn normalize_window_roles_orders_session_first() {
 }
 
 #[test]
-fn limit_reached_forces_100() {
-    let payload = make_rate_limit();
+fn limit_reached_keeps_each_windows_own_percent() {
+    let mut payload = make_rate_limit();
+    payload["primary_window"]["used_percent"] = 100.into();
     let (p, s) = make_normalized_windows(Some(&payload));
-    assert_eq!(p.as_ref().unwrap().used_percent, 100.0);
-    assert_eq!(s.as_ref().unwrap().used_percent, 100.0);
+    assert_eq!(p.unwrap().used_percent, 100.0);
+    assert_eq!(s.unwrap().used_percent, 20.0);
+}
+
+#[test]
+fn limit_reached_fills_only_a_missing_percent() {
+    let mut payload = make_rate_limit();
+    payload["primary_window"]
+        .as_object_mut()
+        .unwrap()
+        .remove("used_percent");
+    let (p, s) = make_normalized_windows(Some(&payload));
+    assert_eq!(p.unwrap().used_percent, 100.0);
+    assert_eq!(s.unwrap().used_percent, 20.0);
 }
 
 fn make_rate_limit() -> serde_json::Map<String, serde_json::Value> {

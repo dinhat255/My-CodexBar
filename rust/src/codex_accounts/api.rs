@@ -523,11 +523,14 @@ pub fn parse_chatgpt_base_url(contents: &str) -> Option<String> {
 
 // ── Window normalization (session/weekly) ───────────────────────────────────
 
-fn make_window(window: &serde_json::Map<String, serde_json::Value>) -> Option<UsageWindowSnapshot> {
+fn make_window(
+    window: &serde_json::Map<String, serde_json::Value>,
+    limit_reached: bool,
+) -> Option<UsageWindowSnapshot> {
     let used_percent = window
         .get("used_percent")
         .and_then(|v| v.as_f64())
-        .unwrap_or(0.0);
+        .unwrap_or(if limit_reached { 100.0 } else { 0.0 });
     let reset_at = window
         .get("reset_at")
         .and_then(|v| v.as_i64())
@@ -544,30 +547,29 @@ fn make_window(window: &serde_json::Map<String, serde_json::Value>) -> Option<Us
 }
 
 /// Normalize the `rate_limit` object into (primary, secondary) windows with
-/// roles assigned and `limit_reached` forced to 100%.
+/// roles assigned.
+///
+/// `limit_reached` covers the whole account and doesn't say which window is
+/// spent, so each window keeps its own reported percent. The flag only fills in
+/// a window that reports no percent.
 pub fn make_normalized_windows(
     rate_limit: Option<&serde_json::Map<String, serde_json::Value>>,
 ) -> (Option<UsageWindowSnapshot>, Option<UsageWindowSnapshot>) {
     let Some(rate_limit) = rate_limit else {
         return (None, None);
     };
-    let mut primary = rate_limit
+    let limit_reached = rate_limit
+        .get("limit_reached")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let primary = rate_limit
         .get("primary_window")
         .and_then(|v| v.as_object())
-        .and_then(make_window);
-    let mut secondary = rate_limit
+        .and_then(|w| make_window(w, limit_reached));
+    let secondary = rate_limit
         .get("secondary_window")
         .and_then(|v| v.as_object())
-        .and_then(make_window);
-
-    if rate_limit.get("limit_reached") == Some(&serde_json::Value::Bool(true)) {
-        if let Some(p) = primary.as_mut() {
-            p.used_percent = 100.0;
-        }
-        if let Some(s) = secondary.as_mut() {
-            s.used_percent = 100.0;
-        }
-    }
+        .and_then(|w| make_window(w, limit_reached));
 
     normalize_window_roles(primary, secondary)
 }
